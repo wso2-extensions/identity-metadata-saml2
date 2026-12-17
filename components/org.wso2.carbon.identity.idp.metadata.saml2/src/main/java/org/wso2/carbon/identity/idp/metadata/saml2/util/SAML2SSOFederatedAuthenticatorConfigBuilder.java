@@ -23,6 +23,7 @@ import org.apache.axiom.om.OMElement;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.opensaml.core.xml.XMLObject;
 import org.opensaml.core.xml.config.XMLObjectProviderRegistrySupport;
 import org.opensaml.core.xml.io.UnmarshallingException;
 import org.opensaml.core.xml.util.XMLObjectSupport;
@@ -62,19 +63,23 @@ public class SAML2SSOFederatedAuthenticatorConfigBuilder {
     private static EntityDescriptor generateMetadataObjectFromString(String metadataString)
             throws IdentityApplicationManagementException {
 
-        EntityDescriptor entityDescriptor;
+        XMLObject metadataObject;
         InputStream inputStream;
         try {
             BuilderUtil.doBootstrap();
             inputStream = new ByteArrayInputStream(metadataString.trim().getBytes(StandardCharsets.UTF_8));
-            entityDescriptor = (EntityDescriptor) XMLObjectSupport.unmarshallFromInputStream(
+            metadataObject = XMLObjectSupport.unmarshallFromInputStream(
                     XMLObjectProviderRegistrySupport.getParserPool(), inputStream);
         } catch (UnmarshallingException | XMLParserException e) {
             throw new IdentityApplicationManagementException(
                     "Error while converting file content to entity descriptor", e
             );
         }
-        return entityDescriptor;
+        if (!(metadataObject instanceof EntityDescriptor)) {
+            throw new IdentityApplicationManagementException("The file content is not SAML metadata. The root " +
+                    "element must be EntityDescriptor, but found: " + metadataObject.getElementQName());
+        }
+        return (EntityDescriptor) metadataObject;
     }
 
     /**
